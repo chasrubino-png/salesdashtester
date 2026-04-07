@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --surface2: #eeede9;
+      --border: rgba(0,0,0,0.08);
+      --border-strong: rgba(0,0,0,0.14);
+      --text: #1a1916;
+      --text-muted: #6b6a66;
+      --text-faint: #9e9d99;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --green: #16a34a;
+      --green-light: #dcfce7;
+      --red: #dc2626;
+      --red-light: #fee2e2;
+      --amber: #d97706;
+      --amber-light: #fef3c7;
+      --teal: #0d9488;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-dot {
+      width: 8px; height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+    }
+
+    .header-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .period-badge {
+      background: var(--accent-light);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 99px;
+    }
+
+    /* Main layout */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      gap: 2px;
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      width: fit-content;
+      margin-bottom: 2rem;
+    }
+
+    .tab {
+      padding: 7px 18px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: none;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .tab:hover:not(.active) { color: var(--text); }
+
+    /* Tab panels */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Metric grid */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .metric-delta {
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .delta-up { color: var(--green); }
+    .delta-down { color: var(--red); }
+    .delta-neutral { color: var(--text-muted); }
+
+    /* Chart grid */
+    .chart-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 1.5rem;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+    }
+
+    .chart-card-full {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .chart-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 1rem;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .legend span {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .leg-dot {
+      width: 10px; height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+
+    thead th {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 12px 20px;
+      text-align: left;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody td {
+      padding: 13px 20px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--bg); }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 99px;
+    }
+
+    .badge-up { background: var(--green-light); color: var(--green); }
+    .badge-down { background: var(--red-light); color: var(--red); }
+
+    .product-name { font-weight: 500; }
+
+    /* Section header */
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .last-updated {
+      font-size: 12px;
+      color: var(--text-faint);
+      font-family: 'DM Mono', monospace;
+    }
+
+    @media (max-width: 768px) {
+      main { padding: 1rem; }
+      .metric-grid { grid-template-columns: repeat(2, 1fr); }
+      .chart-row { grid-template-columns: 1fr; }
+      header { padding: 0 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    Sales Dashboard
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span class="period-badge">Q2 2025</span>
+    <span class="header-meta" id="clock"></span>
+  </div>
+</header>
+
+<main>
+  <div class="section-header">
+    <h1 class="section-title">Sales report</h1>
+    <span class="last-updated" id="updated"></span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('overview', this)">Overview</button>
+    <button class="tab" onclick="switchTab('products', this)">Products</button>
+  </div>
+
+  <!-- Overview Tab -->
+  <div id="tab-overview" class="tab-panel active">
+    <div class="metric-grid">
+      <div class="metric">
+        <div class="metric-label">Total revenue</div>
+        <div class="metric-value">$284K</div>
+        <div class="metric-delta delta-up">↑ 12% vs last quarter</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Orders</div>
+        <div class="metric-value">1,842</div>
+        <div class="metric-delta delta-up">↑ 8% vs last quarter</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Avg order value</div>
+        <div class="metric-value">$154</div>
+        <div class="metric-delta delta-up">↑ 3% vs last quarter</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Churn rate</div>
+        <div class="metric-value">4.2%</div>
+        <div class="metric-delta delta-down">↑ 0.5pp vs last quarter</div>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-title">Monthly revenue</div>
+        <div class="legend">
+          <span><span class="leg-dot" style="background:#2563eb;"></span>2025</span>
+          <span><span class="leg-dot" style="background:#bfdbfe;"></span>2024</span>
+        </div>
+        <div style="position:relative;height:240px;">
+          <canvas id="revenueChart" role="img" aria-label="Monthly revenue bar chart comparing 2024 and 2025">2025 monthly revenue Jan–Jun: $38K, $42K, $36K, $51K, $48K, $69K.</canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Revenue by channel</div>
+        <div class="legend">
+          <span><span class="leg-dot" style="background:#2563eb;"></span>Direct 45%</span>
+          <span><span class="leg-dot" style="background:#0d9488;"></span>Partner 30%</span>
+          <span><span class="leg-dot" style="background:#d97706;"></span>Online 25%</span>
+        </div>
+        <div style="position:relative;height:240px;">
+          <canvas id="channelChart" role="img" aria-label="Donut chart: Direct 45%, Partner 30%, Online 25%">Direct 45%, Partner 30%, Online 25%.</canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Products Tab -->
+  <div id="tab-products" class="tab-panel">
+    <div class="metric-grid">
+      <div class="metric">
+        <div class="metric-label">Top product</div>
+        <div class="metric-value" style="font-size:20px;">Pro Plan</div>
+        <div class="metric-delta delta-up">↑ $112K revenue</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Products tracked</div>
+        <div class="metric-value">6</div>
+        <div class="metric-delta delta-neutral">across 3 categories</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Best margin</div>
+        <div class="metric-value" style="font-size:20px;">Enterprise</div>
+        <div class="metric-delta delta-up">72% margin</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Units sold</div>
+        <div class="metric-value">9,340</div>
+        <div class="metric-delta delta-up">↑ 15% vs last quarter</div>
+      </div>
+    </div>
+
+    <div class="chart-card-full">
+      <div class="chart-title">Revenue by product</div>
+      <div style="position:relative;height:260px;">
+        <canvas id="productChart" role="img" aria-label="Horizontal bar chart showing revenue per product. Pro Plan leads at $112K.">Pro Plan $112K, Enterprise $84K, Starter $48K, Add-ons $24K, Services $11K, Legacy $5K.</canvas>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Revenue</th>
+            <th>Units</th>
+            <th>Margin</th>
+            <th>vs last Qtr</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="product-name">Pro Plan</td><td>$112K</td><td>3,200</td><td>68%</td><td><span class="badge badge-up">+18%</span></td></tr>
+          <tr><td class="product-name">Enterprise</td><td>$84K</td><td>420</td><td>72%</td><td><span class="badge badge-up">+22%</span></td></tr>
+          <tr><td class="product-name">Starter</td><td>$48K</td><td>4,100</td><td>41%</td><td><span class="badge badge-up">+5%</span></td></tr>
+          <tr><td class="product-name">Add-ons</td><td>$24K</td><td>980</td><td>55%</td><td><span class="badge badge-down">-3%</span></td></tr>
+          <tr><td class="product-name">Services</td><td>$11K</td><td>180</td><td>38%</td><td><span class="badge badge-up">+9%</span></td></tr>
+          <tr><td class="product-name">Legacy</td><td>$5K</td><td>460</td><td>22%</td><td><span class="badge badge-down">-31%</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('updated').textContent = 'Updated ' + now.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' at ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  updateClock();
+  setInterval(updateClock, 60000);
+
+  const gridColor = 'rgba(0,0,0,0.05)';
+  const tickColor = '#9e9d99';
+
+  new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+      datasets: [
+        { label: '2025', data: [38, 42, 36, 51, 48, 69], backgroundColor: '#2563eb', borderRadius: 5, borderSkipped: false },
+        { label: '2024', data: [30, 35, 33, 42, 40, 55], backgroundColor: '#bfdbfe', borderRadius: 5, borderSkipped: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11, family: 'DM Mono' } } },
+        y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11, family: 'DM Mono' }, callback: v => '$' + v + 'K' } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('channelChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Direct', 'Partner', 'Online'],
+      datasets: [{ data: [45, 30, 25], backgroundColor: ['#2563eb', '#0d9488', '#d97706'], borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '70%',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed + '%' } } }
+    }
+  });
+
+  new Chart(document.getElementById('productChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Pro Plan', 'Enterprise', 'Starter', 'Add-ons', 'Services', 'Legacy'],
+      datasets: [{
+        data: [112, 84, 48, 24, 11, 5],
+        backgroundColor: ['#2563eb', '#0d9488', '#d97706', '#db2777', '#6b6a66', '#bfdbfe'],
+        borderRadius: 5, borderSkipped: false
+      }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11, family: 'DM Mono' }, callback: v => '$' + v + 'K' } },
+        y: { grid: { display: false }, ticks: { color: tickColor, font: { size: 12, family: 'DM Sans' } } }
+      }
+    }
+  });
+</script>
+</body>
+</html>
